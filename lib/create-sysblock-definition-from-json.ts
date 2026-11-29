@@ -1,3 +1,4 @@
+import { decodeHtmlEntities } from "./decode-html-entities"
 import { defineSysBlockDiagram } from "./define-sysblock-diagram"
 import type {
   SysBlockDefinition,
@@ -46,7 +47,7 @@ export function createSysBlockDefinitionFromJson(
 ): SysBlockDefinition {
   return defineSysBlockDiagram({
     id,
-    title: source.title,
+    title: decodeHtmlEntities(source.title),
     sourceUrl: source.sourceUrl,
     svg,
     defaultSelected: source.defaultSelected,
@@ -54,15 +55,27 @@ export function createSysBlockDefinitionFromJson(
       source.nodes.map((node) => [
         node.id,
         {
-          title: node.details.title,
-          description: node.details.description,
+          title: decodeHtmlEntities(node.details.title),
+          description: decodeHtmlEntities(node.details.description),
           groups: node.details.productGroups.map(
             (group): SysBlockProductGroup => ({
-              title: group.category,
-              sections: group.sections,
+              title: decodeHtmlEntities(group.category),
+              sections: group.sections.map((section) => ({
+                title: decodeHtmlEntities(section.title),
+                products: section.products.map((product) => ({
+                  ...product,
+                  description: decodeHtmlEntities(product.description),
+                })),
+              })),
             }),
           ),
-          references: node.details.referenceDesigns ?? [],
+          references: (node.details.referenceDesigns ?? []).map(
+            (refDesign) => ({
+              ...refDesign,
+              name: decodeHtmlEntities(refDesign.name),
+              description: decodeHtmlEntities(refDesign.description),
+            }),
+          ),
         },
       ]),
     ),
